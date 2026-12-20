@@ -1,12 +1,10 @@
-name: Node.js CI
+name: CI
 
 on:
   push:
-    branches:
-      - "**"
+    branches: ['**']
   pull_request:
-    branches:
-      - "**"
+    branches: ['**']
 
 permissions:
   contents: read
@@ -16,53 +14,28 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  validate:
-    name: Lint and test
+  quality:
+    name: Typecheck, lint and test
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
-
-      - name: Set up Node.js
-        uses: actions/setup-node@v4
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
         with:
           node-version: 22
-
-      - name: Install dependencies
-        run: |
-          if [ -f package-lock.json ]; then
-            npm ci
-          else
-            npm install
-          fi
-
-      - name: Run lint
-        run: npm run lint
-
-      - name: Run tests
-        run: npm test
+      - run: npm install --no-audit --no-fund
+      - run: npm run typecheck
+      - run: npm run lint
+      - run: npm test
 
   build:
-    name: Build (push only)
+    name: Build
     if: github.event_name == 'push'
-    needs: validate
+    needs: quality
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
-
-      - name: Set up Node.js
-        uses: actions/setup-node@v4
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
         with:
           node-version: 22
-
-      - name: Install dependencies
-        run: |
-          if [ -f package-lock.json ]; then
-            npm ci
-          else
-            npm install
-          fi
-
-      - name: Build application
-        run: npm run build
+      - run: npm install --no-audit --no-fund
+      - run: npm run build
