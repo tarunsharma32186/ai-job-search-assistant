@@ -1,22 +1,33 @@
-import pg from 'pg';
+import { ApplicationError } from '../infrastructure/errors.js';
 import type { Logger } from '../infrastructure/logger.js';
-import type { ContactNote } from '../domain/contact/types.js';
+import { GoogleSheetsRepository } from './sheets.js';
 
-const { Pool } = pg;
+/** Creates the Sheets repository when both configuration values are present. */
+export async function createDatabase(
+  spreadsheetId: string | undefined,
+  keyFile: string | undefined,
+  logger: Logger
+): Promise<GoogleSheetsRepository | null> {
+  if (!spreadsheetId && !keyFile) return null;
+  if (!spreadsheetId || !keyFile) {
+    throw new ApplicationError(
+      'Set both GOOGLE_SPREADSHEET_ID and GOOGLE_SERVICE_ACCOUNT_KEY_FILE.',
+      'SHEETS_CONFIGURATION_INCOMPLETE'
+    );
+  }
 
-/** Creates a PostgreSQL pool only when a database URL is configured. */
-export function createDatabase(databaseUrl: string | undefined, ssl: boolean, logger: Logger) {
-  if (!databaseUrl) return null;
-  const pool = new Pool({ connectionString: databaseUrl, ...(ssl ? { ssl: { rejectUnauthorized: true } } : {}), max: 10, idleTimeoutMillis: 30_000, connectionTimeoutMillis: 5_000 });
-  pool.on('error', (error: Error) => logger.error('Unexpected PostgreSQL pool error', { error: error.message }));
-  return {
-    /** Saves a contact note using a parameterized query. */
-    async saveContactNote(note: ContactNote): Promise<void> {
-      await pool.query('INSERT INTO contact_notes (contact_name, note, created_at) VALUES ($1, $2, $3)', [note.contactName, note.note, note.createdAt]);
-    },
-    /** Gracefully closes the PostgreSQL connection pool. */
-    async close(): Promise<void> { await pool.end(); }
-  };
+  try {
+    return await GoogleSheetsRepository.create(spreadsheetId, keyFile, logger);
+  } catch (error) {
+    logger.error('Google Sheets client initialization failed', {
+      error: error instanceof Error ? error.message : 'Unknown error'
+    });
+    throw new ApplicationError(
+      'Google Sheets authentication failed. Check the service-account key file.',
+      'SHEETS_AUTHENTICATION_FAILED',
+      error instanceof Error ? { cause: error } : undefined
+    );
+  }
 }
 
-export type Database = ReturnType<typeof createDatabase>;
+export type Database = GoogleSheetsRepository | null;
