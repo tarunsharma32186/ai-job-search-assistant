@@ -4,7 +4,8 @@ coverage/
 .env
 .env.*
 !.env.example
-credentials/
+credentials/*
+!credentials/.gitkeep
 *service-account*.json
 *.log
 .DS_Store
