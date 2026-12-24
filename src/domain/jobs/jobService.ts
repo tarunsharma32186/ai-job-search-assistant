@@ -92,11 +92,11 @@ export async function searchJobs(
 
   return jobs.filter((job) => {
     if (filters.status && job.status !== filters.status) return false;
-    if (companyName && !job.company_name.toLowerCase().includes(companyName)) return false;
+    if (companyName && !(job.company_name ?? '').toLowerCase().includes(companyName)) return false;
     if (!query) return true;
 
     return [job.company_name, job.job_title, job.location, job.notes]
-      .some((value) => value.toLowerCase().includes(query));
+      .some((value) => (value ?? '').toLowerCase().includes(query));
   });
 }
 

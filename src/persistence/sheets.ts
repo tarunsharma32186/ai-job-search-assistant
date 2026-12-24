@@ -53,8 +53,7 @@ export class GoogleSheetsRepository {
       keyFile,
       scopes: ['https://www.googleapis.com/auth/spreadsheets']
     });
-    const client = await auth.getClient();
-    return new GoogleSheetsRepository(google.sheets({ version: 'v4', auth: client }), spreadsheetId, logger);
+    return new GoogleSheetsRepository(google.sheets({ version: 'v4', auth }), spreadsheetId, logger);
   }
 
   /** Creates missing tabs, headers and dropdown validations without overwriting existing data. */
